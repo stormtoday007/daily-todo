@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 每日待办 v7 · 最后更新 2026-12-22 16:58（字体 18/20/24/28 并联动底栏；箭头贴日期放大为方格；标题居中 44px） -->
+<!-- 每日待办 v8 · 最后更新 2026-12-22 17:05（字体 24/28/32/36；序号移到圆圈右侧） -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -61,7 +61,7 @@ main{padding-top:env(safe-area-inset-top,0px)}
 .slots{padding:8px 14px 0}
 .slot{display:flex;align-items:center;gap:8px;padding:11px 2px;border-bottom:1px solid var(--line);
   transition:opacity .4s ease, transform .4s ease;overflow:hidden}
-.slot .num{width:22px;flex:0 0 auto;text-align:right;font-size:calc(var(--fs) * .875);color:var(--sub);font-variant-numeric:tabular-nums}
+.slot .num{width:calc(var(--fs) * 1.3);flex:0 0 auto;text-align:left;font-size:calc(var(--fs) * .875);color:var(--sub);font-variant-numeric:tabular-nums}
 .slot:not(.blank) .num{color:var(--text);font-weight:700}
 .slot:not(.blank) .text{color:var(--text)}
 .slot .check{width:calc(var(--fs) * 1.5);height:calc(var(--fs) * 1.5);border-radius:50%;border:2px solid var(--sub);background:transparent;color:#fff;
@@ -341,16 +341,16 @@ function renderDay(){
     if(i < active.length){
       var t = active[i];
       html += '<div class="slot" data-id="'+t.id+'" data-blank="0">'
-        + '<span class="num">'+(i+1)+'</span>'
         + '<button class="check" aria-label="完成"></button>'
+        + '<span class="num">'+(i+1)+'</span>'
         + '<span class="text">'+esc(t.text)+'</span>'
         + '<span class="grip" aria-label="按住拖动排序">≡</span>'
         + '<button class="del" aria-label="删除">×</button>'
         + '</div>';
     }else{
       html += '<div class="slot blank" data-blank="1">'
-        + '<span class="num">'+(i+1)+'</span>'
         + '<span class="check"></span>'
+        + '<span class="num">'+(i+1)+'</span>'
         + '<span class="ph">点击填写…</span>'
         + '<span class="grip">≡</span>'
         + '</div>';
@@ -775,7 +775,7 @@ $('#autoChk').addEventListener('change', function(){
 /* ---------- 字体大小（本机记忆，不随云同步） ---------- */
 var FONT_KEY = 'daily_todo_font_v1';
 var FONT_MIGRATED_KEY = 'daily_todo_font_v2';
-var FONT_SIZES = [18, 20, 24, 28];
+var FONT_SIZES = [24, 28, 32, 36];
 function fontIdx(){
   var i = parseInt(localStorage.getItem(FONT_KEY), 10);
   if(!localStorage.getItem(FONT_MIGRATED_KEY)){

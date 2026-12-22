@@ -107,12 +107,19 @@ header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:4px;
 
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:flex-end;justify-content:center;z-index:50}
 .overlay[hidden]{display:none}
-.sheet{background:var(--card);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;max-height:90vh;overflow-y:auto}
 .sheet button{border:none;background:var(--bg);border-radius:12px;padding:13px;font-size:15px;color:var(--text);text-align:left}
 .sheet .row{display:flex;align-items:center;justify-content:space-between;padding:10px 2px;font-size:14px;color:var(--sub)}
 .sheet .row input{width:20px;height:20px;accent-color:var(--accent)}
 .sheet .close{background:transparent;text-align:center;color:var(--sub)}
 .hint{font-size:12px;color:var(--sub);line-height:1.6;padding:2px 2px 0}
+.sep{height:1px;background:var(--line);margin:6px 0 2px}
+.sheet-input{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px 12px;font-size:14px;color:var(--text);outline:none;width:100%;font-family:inherit}
+.sheet-input:focus{border-color:var(--accent)}
+.mini{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--text);flex:0 0 auto}
+.sync-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 2px;font-size:13px;color:var(--sub)}
+.sync-row .err{color:var(--danger)}
+.sync-row .ok{color:var(--accent)}
 
 .toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);
   background:#222;color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:60;white-space:nowrap}
@@ -174,6 +181,12 @@ header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:4px;
     <input type="file" id="importFile" accept="application/json,.json" hidden>
     <div class="row"><span>20:00 后自动打开「明天」</span><input type="checkbox" id="autoChk"></div>
     <button id="clearBtn" style="color:var(--danger)">清空全部数据</button>
+    <div class="sep"></div>
+    <div class="sect-title">云同步（GitHub 私有仓库）</div>
+    <input id="syncToken" class="sheet-input" type="password" placeholder="粘贴 GitHub 令牌（只给 todo-data 仓库读写权限）" autocomplete="off" spellcheck="false">
+    <input id="syncRepo" class="sheet-input" type="text" placeholder="仓库：stormtoday007/todo-data" autocomplete="off" spellcheck="false">
+    <div class="sync-row"><span id="syncStatus">未配置</span><button id="syncBtn" class="mini">立即同步</button></div>
+    <div class="hint">令牌只存在这台设备本地（localStorage），不上传。手机和电脑各填一次同一个令牌即同步；以最后修改时间为准，较新的一份覆盖较旧的一份。令牌在 GitHub → Settings → Developer settings → Fine-grained tokens 生成，只选 todo-data 仓库、权限 Contents 选 Read and write。</div>
     <div class="hint">数据只存在这台手机里（浏览器本地存储），不上传。换手机或清缓存前请先导出备份。建议固定用主屏幕图标打开（Safari 和主屏图标的数据可能不互通）。</div>
     <button id="closeBtn" class="close">关闭</button>
   </div>
@@ -199,23 +212,31 @@ function fmtTime(ts){ var d=new Date(ts); return pad(d.getHours())+':'+pad(d.get
 
 /* ---------- state ---------- */
 var state = load();
+function normalize(o){
+  o = o && typeof o === 'object' ? o : {};
+  o.days = o.days || {};
+  o.months = o.months || {};
+  o.settings = o.settings || {};
+  if(typeof o.settings.autoTomorrow !== 'boolean') o.settings.autoTomorrow = true;
+  if(typeof o.updatedAt !== 'number') o.updatedAt = 0;
+  return o;
+}
 function load(){
   try{
     var raw = localStorage.getItem(KEY);
     if(raw){
       var o = JSON.parse(raw);
-      if(o && typeof o==='object'){
-        o.days = o.days || {};
-        o.months = o.months || {};
-        o.settings = o.settings || {};
-        if(typeof o.settings.autoTomorrow !== 'boolean') o.settings.autoTomorrow = true;
-        return o;
-      }
+      if(o && typeof o === 'object') return normalize(o);
     }
   }catch(e){}
-  return { days:{}, months:{}, settings:{ autoTomorrow:true } };
+  return normalize({});
 }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+function save(opts){
+  opts = opts || {};
+  if(!opts.silent) state.updatedAt = Date.now();
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+  if(!opts.noPush) schedulePush();
+}
 
 function listOf(date){ return state.days[date] || []; }
 function dayArr(date){ if(!state.days[date]) state.days[date]=[]; return state.days[date]; }
@@ -703,6 +724,7 @@ $('#datePicker').addEventListener('change', function(){
 /* ---------- menu ---------- */
 $('#menuBtn').addEventListener('click', function(){
   $('#autoChk').checked = !!state.settings.autoTomorrow;
+  fillSyncUI();
   $('#overlay').hidden = false;
 });
 $('#closeBtn').addEventListener('click', function(){ $('#overlay').hidden = true; });
@@ -778,6 +800,175 @@ $('#clearBtn').addEventListener('click', function(){
     document.body.appendChild(div);
   }
 })();
+
+/* ---------- GitHub private repo sync ---------- */
+var SYNC_KEY = 'daily_todo_sync_v1';
+var syncCfg = loadSyncCfg();
+function loadSyncCfg(){
+  var d = { token:'', repo:'stormtoday007/todo-data', path:'state.json', lastSyncAt:0 };
+  try{
+    var o = JSON.parse(localStorage.getItem(SYNC_KEY) || '{}');
+    if(o && typeof o === 'object'){
+      if(typeof o.token === 'string') d.token = o.token;
+      if(typeof o.repo === 'string' && o.repo) d.repo = o.repo;
+      if(typeof o.path === 'string' && o.path) d.path = o.path;
+      if(typeof o.lastSyncAt === 'number') d.lastSyncAt = o.lastSyncAt;
+    }
+  }catch(e){}
+  return d;
+}
+function saveSyncCfg(){ try{ localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg)); }catch(e){} }
+
+var syncSha = null;
+var pushing = false;
+var pushQueued = false;
+var pushTimer = null;
+
+function syncBaseUrl(){
+  return 'https://api.github.com/repos/' + syncCfg.repo + '/contents/' + encodeURIComponent(syncCfg.path);
+}
+function ghHeaders(){
+  return {
+    'Authorization': 'Bearer ' + syncCfg.token,
+    'Accept': 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'Content-Type': 'application/json'
+  };
+}
+function b64encode(str){
+  var bytes = new TextEncoder().encode(str);
+  var bin = '';
+  for(var i=0;i<bytes.length;i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function b64decode(b64){
+  var bin = atob(String(b64).replace(/\s/g,''));
+  var bytes = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function setSyncStatus(text, cls){
+  var el = $('#syncStatus');
+  if(!el) return;
+  el.textContent = text;
+  el.className = cls || '';
+}
+function fillSyncUI(){
+  var t = $('#syncToken'), r = $('#syncRepo');
+  if(t) t.value = syncCfg.token;
+  if(r) r.value = syncCfg.repo;
+  if(!syncCfg.token) setSyncStatus('未配置');
+  else if(syncCfg.lastSyncAt) setSyncStatus('上次同步 ' + fmtTime(syncCfg.lastSyncAt), 'ok');
+  else setSyncStatus('已填令牌，待同步');
+}
+
+function schedulePush(){
+  if(!syncCfg.token) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(function(){ pushNow(false); }, 1600);
+}
+
+function pullRemote(){
+  return fetch(syncBaseUrl() + '?ref=main&t=' + Date.now(), { headers: ghHeaders(), cache: 'no-store' }).then(function(r){
+    if(r.status === 404) return { notFound:true };
+    if(r.status === 401) throw new Error('令牌无效或已过期（401）');
+    if(r.status === 403) throw new Error('令牌无权限或频率限制（403）');
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json().then(function(j){
+      var remote = null;
+      try{ remote = JSON.parse(b64decode(j.content || '')); }catch(e){ remote = {}; }
+      return { remote: normalize(remote), sha: j.sha };
+    });
+  });
+}
+
+function pushNow(manual){
+  if(!syncCfg.token){ if(manual) toast('先在 ⋯ 里填 GitHub 令牌'); return Promise.resolve(false); }
+  if(pushing){ pushQueued = true; return Promise.resolve(false); }
+  pushing = true;
+  function putOnce(sha){
+    var body = { message: 'sync ' + new Date().toISOString(), content: b64encode(JSON.stringify(state)), branch: 'main' };
+    if(sha) body.sha = sha;
+    return fetch(syncBaseUrl(), { method: 'PUT', headers: ghHeaders(), body: JSON.stringify(body) });
+  }
+  var p = Promise.resolve(syncSha);
+  if(!syncSha){
+    p = fetch(syncBaseUrl() + '?ref=main&t=' + Date.now(), { headers: ghHeaders(), cache: 'no-store' }).then(function(r){
+      if(r.status === 404) return undefined;
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json().then(function(j){ return j.sha; });
+    });
+  }
+  return p.then(function(sha){
+    return putOnce(sha).then(function(r){
+      if(r.status === 409){
+        return fetch(syncBaseUrl() + '?ref=main&t=' + Date.now(), { headers: ghHeaders(), cache: 'no-store' }).then(function(g){
+          return g.json().then(function(gj){ return putOnce(gj.sha); });
+        });
+      }
+      return r;
+    });
+  }).then(function(r){
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json().then(function(j){
+      syncSha = j.content && j.content.sha;
+      syncCfg.lastSyncAt = Date.now();
+      saveSyncCfg();
+      setSyncStatus('已同步 ' + fmtTime(syncCfg.lastSyncAt), 'ok');
+      if(manual) toast('已同步到云端');
+      return true;
+    });
+  }).catch(function(err){
+    setSyncStatus('同步失败：' + err.message, 'err');
+    if(manual) toast('同步失败：' + err.message);
+    return false;
+  }).then(function(res){
+    pushing = false;
+    if(pushQueued){ pushQueued = false; schedulePush(); }
+    return res;
+  });
+}
+
+function syncNow(manual){
+  if(!syncCfg.token){ if(manual) toast('先在 ⋯ 里填 GitHub 令牌'); return Promise.resolve(); }
+  return pullRemote().then(function(res){
+    if(res.notFound){ syncSha = null; return pushNow(manual); }
+    syncSha = res.sha;
+    var rAt = +res.remote.updatedAt || 0;
+    var lAt = +state.updatedAt || 0;
+    if(rAt > lAt){
+      state = normalize(res.remote);
+      try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+      render();
+      syncCfg.lastSyncAt = Date.now(); saveSyncCfg();
+      setSyncStatus('已从云端同步 ' + fmtTime(syncCfg.lastSyncAt), 'ok');
+      if(manual) toast('已从云端拉取');
+    }else if(lAt > rAt){
+      return pushNow(manual);
+    }else{
+      syncCfg.lastSyncAt = Date.now(); saveSyncCfg();
+      setSyncStatus('已同步 ' + fmtTime(syncCfg.lastSyncAt), 'ok');
+      if(manual) toast('已是最新');
+    }
+  }).catch(function(err){
+    setSyncStatus('同步失败：' + err.message, 'err');
+    if(manual) toast('同步失败：' + err.message);
+  });
+}
+
+$('#syncBtn').addEventListener('click', function(){
+  var t = $('#syncToken').value.trim();
+  var r = $('#syncRepo').value.trim() || 'stormtoday007/todo-data';
+  syncCfg.token = t; syncCfg.repo = r; saveSyncCfg();
+  syncSha = null;
+  syncNow(true);
+});
+$('#syncToken').addEventListener('change', function(){ syncCfg.token = this.value.trim(); saveSyncCfg(); });
+$('#syncRepo').addEventListener('change', function(){ syncCfg.repo = this.value.trim() || 'stormtoday007/todo-data'; saveSyncCfg(); syncSha = null; });
+
+window.addEventListener('online', function(){ syncNow(false); });
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') syncNow(false); });
+setTimeout(function(){ if(syncCfg.token) syncNow(false); }, 900);
 
 /* ---------- service worker ---------- */
 if('serviceWorker' in navigator){

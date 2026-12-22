@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 每日待办 v9 · 最后更新 2026-12-22 19:58（整页锁一屏不滑动：外框固定；列表/月历/已完成区超屏时才在内部滚） -->
+<!-- 每日待办 v10 · 最后更新 2026-12-22 20:13（手机端标题/列表下沉约两行：≤600px 时 .list-head padding-top min(24vh,195px)，桌面不变；仍整页锁一屏） -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -60,6 +60,10 @@ main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidd
 /* v9：dayView 撑满 main；head 不占固定 204px；列表吃掉剩余高度，超屏只在列表内滚 */
 #dayView{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .list-head{flex:0 0 auto;padding:clamp(14px, 11vh, 96px) 14px 10px;text-align:center}
+/* v10：手机端标题与列表整体下沉约两行，单手拇指够得着（桌面保持原样） */
+@media (max-width: 600px){
+  .list-head{padding-top:min(24vh, 195px)}
+}
 .list-title{font-size:44px;font-weight:800;letter-spacing:2px;line-height:1.15;color:var(--text)}
 .slots{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:8px 14px 0}
 .slot{display:flex;align-items:center;gap:8px;padding:11px 2px;border-bottom:1px solid var(--line);

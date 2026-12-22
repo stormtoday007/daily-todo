@@ -1,6 +1,6 @@
 /* 每日待办 · Service Worker（离线缓存）
    改版时把 CACHE 版本号 +1，旧缓存会自动清掉 */
-var CACHE = 'daily-todo-v11';
+var CACHE = 'daily-todo-v12';
 var ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function(e){

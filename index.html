@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- 每日待办 v5 · 最后更新 2026-12-22 16:30（云同步：旧数据 updatedAt 迁移为 1；云端空态不覆盖本地内容） -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -221,12 +222,24 @@ function normalize(o){
   if(typeof o.updatedAt !== 'number') o.updatedAt = 0;
   return o;
 }
+function hasContent(s){
+  return Object.keys((s && s.days) || {}).length > 0 || Object.keys((s && s.months) || {}).length > 0;
+}
 function load(){
   try{
     var raw = localStorage.getItem(KEY);
     if(raw){
       var o = JSON.parse(raw);
-      if(o && typeof o === 'object') return normalize(o);
+      if(o && typeof o === 'object'){
+        var st = normalize(o);
+        /* v3 及更早的数据没有 updatedAt：补成 1（"最旧的非空数据"）。
+           低于云端任何真实时间戳（旧数据不顶掉新数据），又高于空态 0（能把自己的内容推上去）。 */
+        if(st.updatedAt === 0 && hasContent(st)){
+          st.updatedAt = 1;
+          try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){}
+        }
+        return st;
+      }
     }
   }catch(e){}
   return normalize({});
@@ -929,6 +942,14 @@ function pushNow(manual){
   });
 }
 
+function applyRemote(remote, manual){
+  state = normalize(remote);
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+  render();
+  syncCfg.lastSyncAt = Date.now(); saveSyncCfg();
+  setSyncStatus('已从云端同步 ' + fmtTime(syncCfg.lastSyncAt), 'ok');
+  if(manual) toast('已从云端拉取');
+}
 function syncNow(manual){
   if(!syncCfg.token){ if(manual) toast('先在 ⋯ 里填 GitHub 令牌'); return Promise.resolve(); }
   return pullRemote().then(function(res){
@@ -936,16 +957,16 @@ function syncNow(manual){
     syncSha = res.sha;
     var rAt = +res.remote.updatedAt || 0;
     var lAt = +state.updatedAt || 0;
+    var lHas = hasContent(state), rHas = hasContent(res.remote);
     if(rAt > lAt){
-      state = normalize(res.remote);
-      try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
-      render();
-      syncCfg.lastSyncAt = Date.now(); saveSyncCfg();
-      setSyncStatus('已从云端同步 ' + fmtTime(syncCfg.lastSyncAt), 'ok');
-      if(manual) toast('已从云端拉取');
+      /* 云端更新；但云端是空态而本地有内容时不覆盖本地（防止空 state 把数据洗掉） */
+      if(!rHas && lHas) return pushNow(manual);
+      applyRemote(res.remote, manual);
     }else if(lAt > rAt){
       return pushNow(manual);
     }else{
+      if(lHas && !rHas) return pushNow(manual);
+      if(!lHas && rHas){ applyRemote(res.remote, manual); return; }
       syncCfg.lastSyncAt = Date.now(); saveSyncCfg();
       setSyncStatus('已同步 ' + fmtTime(syncCfg.lastSyncAt), 'ok');
       if(manual) toast('已是最新');

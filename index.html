@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 每日待办 v13 · 最后更新 2026-12-22 20:29（手机端月待办/待办事项整体再下沉约两行：≤600px .daymonth padding-top clamp(80px,20vh,150px)；桌面不变；仍整页锁一屏） -->
+<!-- 每日待办 v14 · 最后更新 2026-12-22 20:33（手机端再下沉约一行：≤600px .daymonth padding-top clamp(120px,27vh,205px)；月待办字号 --dmfs = var(--fs) - 8px，恒比日待办小 2 档、随字号设置联动；桌面不变；仍整页锁一屏） -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -65,22 +65,23 @@ main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidd
   .list-head{padding-top:10px}
 }
 /* v12：月待办（本月清单）常驻日清单页，放在「待办事项」四字上方（紧凑单行；点标题进月历页编辑） */
-.daymonth{flex:0 0 auto;padding:clamp(6px, 6vh, 40px) 14px 0}
-/* v13：手机端月待办与标题/列表整体再下沉约两行（+~114px 等效；桌面不变） */
+.daymonth{--dmfs:calc(var(--fs) - 8px);flex:0 0 auto;padding:clamp(6px, 6vh, 40px) 14px 0}
+/* v13/v14：手机端整体再下沉约三行（v14 在原基础上再 +~一行）；桌面不变 */
 @media (max-width: 600px){
-  .daymonth{padding-top:clamp(80px, 20vh, 150px)}
+  .daymonth{padding-top:clamp(120px, 27vh, 205px)}
 }
 .dm-head{display:flex;align-items:center;justify-content:center;gap:10px;height:24px}
 .dm-nav{border:none;background:transparent;color:var(--sub);font-size:20px;line-height:1;width:28px;height:24px;padding:0;display:flex;align-items:center;justify-content:center}
 .dm-label{font-size:13px;font-weight:600;color:var(--sub);min-width:70px;text-align:center;border:none;background:transparent;padding:0}
 .dm-list{margin-top:2px;max-height:22vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.dm-empty{font-size:12px;color:var(--sub);text-align:center;padding:4px 0}
+.dm-empty{font-size:var(--dmfs);color:var(--sub);text-align:center;padding:4px 0}
 .dmitem{display:flex;align-items:center;gap:8px;padding:4px 2px;border-bottom:1px solid var(--line)}
-.dm-check{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--sub);background:transparent;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;padding:0;line-height:1}
+.dm-check{width:calc(var(--fs) * .75);height:calc(var(--fs) * .75);border-radius:50%;border:1.5px solid var(--sub);background:transparent;color:#fff;font-size:calc(var(--fs) * .45);display:flex;align-items:center;justify-content:center;flex:0 0 auto;padding:0;line-height:1}
 .dmitem.isdone .dm-check{background:var(--accent);border-color:var(--accent)}
-.dm-text{flex:1;min-width:0;font-size:14px;line-height:1.35;word-break:break-word}
+/* v14：月待办字号跟日待办联动，永远比下面小 2 档（档差 4px → 恒 -8px） */
+.dm-text{flex:1;min-width:0;font-size:var(--dmfs);line-height:1.35;word-break:break-word}
 .dmitem.isdone .dm-text{text-decoration:line-through;color:var(--sub)}
-.dm-tag{display:inline-block;margin-left:5px;font-size:10px;color:var(--accent);background:var(--accent-soft);border-radius:5px;padding:0 4px;vertical-align:1px}
+.dm-tag{display:inline-block;margin-left:5px;font-size:calc(var(--dmfs) * .72);color:var(--accent);background:var(--accent-soft);border-radius:5px;padding:0 4px;vertical-align:1px}
 .list-title{font-size:44px;font-weight:800;letter-spacing:2px;line-height:1.15;color:var(--text)}
 .slots{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:8px 14px 0}
 .slot{display:flex;align-items:center;gap:8px;padding:11px 2px;border-bottom:1px solid var(--line);

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 每日待办 v6 · 最后更新 2026-12-22 16:50（布局：日期条移到底部；字体四档；列表下移 + 「待办事项」标题） -->
+<!-- 每日待办 v7 · 最后更新 2026-12-22 16:58（字体 18/20/24/28 并联动底栏；箭头贴日期放大为方格；标题居中 44px） -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -40,14 +40,14 @@ main{padding-top:env(safe-area-inset-top,0px)}
 #dateBar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg);
   border-top:1px solid var(--line);padding:6px 10px calc(8px + env(safe-area-inset-bottom))}
 .db-tools{display:flex;align-items:center;justify-content:center;gap:8px;padding:2px 0 4px}
-.db-nav{display:flex;align-items:center;justify-content:center;gap:6px;max-width:560px;margin:0 auto}
-.arrow{width:56px;height:56px;border:none;background:transparent;font-size:34px;line-height:1;color:var(--text);border-radius:14px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:0}
+.db-nav{display:flex;align-items:center;justify-content:center;gap:10px;max-width:560px;margin:0 auto}
+.arrow{width:64px;height:64px;border:1px solid var(--line);background:var(--card);font-size:38px;line-height:1;color:var(--text);border-radius:16px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:0}
 .arrow:active{background:var(--line)}
-.nav{width:38px;height:38px;border:1px solid var(--line);background:var(--card);font-size:20px;line-height:1;color:var(--text);border-radius:999px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:0}
-.title{flex:1;min-width:0;border:none;background:transparent;text-align:center;padding:0 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--text)}
-.title b{font-size:20px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav{width:clamp(38px, calc(var(--fs) * 2 + 8px), 56px);height:clamp(38px, calc(var(--fs) * 2 + 8px), 56px);border:1px solid var(--line);background:var(--card);font-size:calc(var(--fs) * 1.1);line-height:1;color:var(--text);border-radius:999px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:0}
+.title{flex:0 1 auto;min-width:150px;max-width:58%;border:none;background:transparent;text-align:center;padding:0 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--text)}
+.title b{font-size:clamp(20px, calc(var(--fs) * 1.1), 26px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .title small{font-size:12px;color:var(--accent);font-weight:600;min-height:14px}
-.pill{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap;flex:0 0 auto}
+.pill{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:6px 12px;font-size:clamp(13px, calc(var(--fs) * .85), 20px);white-space:nowrap;flex:0 0 auto}
 
 .inputrow{display:flex;gap:8px;padding:14px 14px 4px}
 .inputrow input{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 12px;font-size:16px;color:var(--text);outline:none}
@@ -55,9 +55,9 @@ main{padding-top:env(safe-area-inset-top,0px)}
 .inputrow button{width:44px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:22px;line-height:1;padding:0}
 
 /* ---- 日清单：编号行 + 拖动 ---- */
-#dayView{padding-top:min(236px, 27vh)}
-.list-head{padding:0 14px 8px}
-.list-title{font-size:22px;font-weight:800;letter-spacing:1px;color:var(--text)}
+#dayView{padding-top:min(204px, 24vh)}
+.list-head{padding:0 14px 10px;text-align:center}
+.list-title{font-size:44px;font-weight:800;letter-spacing:2px;line-height:1.15;color:var(--text)}
 .slots{padding:8px 14px 0}
 .slot{display:flex;align-items:center;gap:8px;padding:11px 2px;border-bottom:1px solid var(--line);
   transition:opacity .4s ease, transform .4s ease;overflow:hidden}
@@ -774,10 +774,17 @@ $('#autoChk').addEventListener('change', function(){
 
 /* ---------- 字体大小（本机记忆，不随云同步） ---------- */
 var FONT_KEY = 'daily_todo_font_v1';
-var FONT_SIZES = [15, 16, 18, 20];
+var FONT_MIGRATED_KEY = 'daily_todo_font_v2';
+var FONT_SIZES = [18, 20, 24, 28];
 function fontIdx(){
   var i = parseInt(localStorage.getItem(FONT_KEY), 10);
-  return (i >= 0 && i < FONT_SIZES.length) ? i : 1;
+  if(!localStorage.getItem(FONT_MIGRATED_KEY)){
+    /* 旧四档 15/16/18/20 → 新四档 18/20/24/28：旧 0/1/2 落 18px，旧 3 落 20px；默认 18px */
+    i = (i >= 3) ? 1 : 0;
+    try{ localStorage.setItem(FONT_KEY, String(i)); localStorage.setItem(FONT_MIGRATED_KEY, '1'); }catch(e){}
+    return i;
+  }
+  return (i >= 0 && i < FONT_SIZES.length) ? i : 0;
 }
 function applyFont(i){
   document.documentElement.style.setProperty('--fs', FONT_SIZES[i] + 'px');

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 每日待办 v10 · 最后更新 2026-12-22 20:13（手机端标题/列表下沉约两行：≤600px 时 .list-head padding-top min(24vh,195px)，桌面不变；仍整页锁一屏） -->
+<!-- 每日待办 v11 · 最后更新 2026-12-22 20:20（日清单页常驻月历在「待办事项」四字上方；点日期切天、‹›翻月；手机端整体再下沉约一行；仍整页锁一屏） -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -59,11 +59,24 @@ main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidd
 /* ---- 日清单：编号行 + 拖动 ---- */
 /* v9：dayView 撑满 main；head 不占固定 204px；列表吃掉剩余高度，超屏只在列表内滚 */
 #dayView{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-.list-head{flex:0 0 auto;padding:clamp(14px, 11vh, 96px) 14px 10px;text-align:center}
-/* v10：手机端标题与列表整体下沉约两行，单手拇指够得着（桌面保持原样） */
+.list-head{flex:0 0 auto;padding:clamp(10px, 2vh, 18px) 14px 10px;text-align:center}
+/* v10/v11：手机端整体下沉（再由上方常驻月历顶下来约一行：padding-top min(6vh,40px)+月历高度） */
 @media (max-width: 600px){
-  .list-head{padding-top:min(24vh, 195px)}
+  .list-head{padding-top:10px}
 }
+/* v11：月历常驻日清单页，放在「待办事项」四字上方（紧凑 7 列，点日期即切到那天） */
+.daycal{flex:0 0 auto;padding:clamp(6px, 6vh, 40px) 12px 0}
+.dcal-head{display:flex;align-items:center;justify-content:center;gap:10px;height:24px}
+.dcal-nav{border:none;background:transparent;color:var(--sub);font-size:22px;line-height:1;width:34px;height:24px;padding:0;display:flex;align-items:center;justify-content:center}
+.dcal-label{font-size:13px;font-weight:600;color:var(--sub);min-width:88px;text-align:center}
+.dcal-week{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:10px;color:var(--sub);line-height:1.3;padding:2px 0 2px}
+.dcal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px 3px}
+.dcell{position:relative;height:26px;border:none;background:transparent;border-radius:7px;color:var(--text);font-size:13px;display:flex;align-items:center;justify-content:center;padding:0}
+.dcell.blank{pointer-events:none}
+.dcell.today{outline:2px solid var(--accent);outline-offset:-2px}
+.dcell.sel{background:var(--accent);color:#fff;font-weight:700}
+.dcell.has::after{content:'';position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--accent)}
+.dcell.sel.has::after{background:#fff}
 .list-title{font-size:44px;font-weight:800;letter-spacing:2px;line-height:1.15;color:var(--text)}
 .slots{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:8px 14px 0}
 .slot{display:flex;align-items:center;gap:8px;padding:11px 2px;border-bottom:1px solid var(--line);
@@ -157,6 +170,15 @@ main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidd
 <div id="app">
   <main>
     <section id="dayView">
+      <div id="dayCal" class="daycal" aria-label="月历">
+        <div class="dcal-head">
+          <button id="dcalPrev" class="dcal-nav" aria-label="上个月">‹</button>
+          <span id="dcalLabel" class="dcal-label"></span>
+          <button id="dcalNext" class="dcal-nav" aria-label="下个月">›</button>
+        </div>
+        <div class="dcal-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+        <div id="dcalGrid" class="dcal-grid"></div>
+      </div>
       <div class="list-head"><span class="list-title">待办事项</span></div>
       <div id="dayList" class="slots"></div>
       <div id="doneWrap" class="done-wrap" hidden>
@@ -316,6 +338,7 @@ function render(){
     $('#viewBtn').textContent = '月历';
     $('#dayView').hidden = false;
     $('#monthView').hidden = true;
+    renderDayCal();
     renderDay();
   }else{
     var p = currentMonth.split('-');
@@ -428,6 +451,36 @@ function renderCalendar(){
   }
   $('#calendar').innerHTML = html;
 }
+
+/* ---------- v11：日清单页常驻的紧凑月历 ---------- */
+function shiftYM(ym, delta){
+  var p = ym.split('-');
+  var dd = new Date(+p[0], +p[1]-1+delta, 1);
+  return dd.getFullYear()+'-'+pad(dd.getMonth()+1);
+}
+function renderDayCal(){
+  var p = currentMonth.split('-'), y = +p[0], m = +p[1];
+  $('#dcalLabel').textContent = y+'年'+m+'月';
+  var first = new Date(y, m-1, 1);
+  var daysIn = new Date(y, m, 0).getDate();
+  var offset = (first.getDay() + 6) % 7;
+  var today = todayStr(), html = '';
+  for(var i=0;i<offset;i++) html += '<div class="dcell blank"></div>';
+  for(var d=1; d<=daysIn; d++){
+    var ds = y+'-'+pad(m)+'-'+pad(d);
+    var has = listOf(ds).length > 0;
+    html += '<button class="dcell'+(ds===today?' today':'')+(ds===currentDate?' sel':'')+(has?' has':'')+'" data-date="'+ds+'">'+d+'</button>';
+  }
+  $('#dcalGrid').innerHTML = html;
+}
+$('#dcalPrev').addEventListener('click', function(){ currentMonth = shiftYM(currentMonth, -1); renderDayCal(); });
+$('#dcalNext').addEventListener('click', function(){ currentMonth = shiftYM(currentMonth, 1); renderDayCal(); });
+$('#dcalGrid').addEventListener('click', function(e){
+  var b = e.target.closest('.dcell[data-date]');
+  if(!b) return;
+  currentMonth = b.dataset.date.slice(0,7);
+  goDay(b.dataset.date);
+});
 
 function toast(msg){
   var el = $('#toast');
@@ -723,6 +776,7 @@ $('#calendar').addEventListener('click', function(e){
 /* ---------- header ---------- */
 function goDay(dateStr){
   currentDate = dateStr;
+  currentMonth = dateStr.slice(0,7);
   view = 'day';
   render();
 }
@@ -753,6 +807,7 @@ $('#viewBtn').addEventListener('click', function(){
     render();
   }else{
     view = 'day';
+    currentMonth = currentDate.slice(0,7);
     render();
   }
 });

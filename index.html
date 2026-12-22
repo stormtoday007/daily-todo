@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 每日待办 v8 · 最后更新 2026-12-22 17:05（字体 24/28/32/36；序号移到圆圈右侧） -->
+<!-- 每日待办 v9 · 最后更新 2026-12-22 19:58（整页锁一屏不滑动：外框固定；列表/月历/已完成区超屏时才在内部滚） -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -31,13 +31,15 @@
 html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
   font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   font-size:16px;-webkit-font-smoothing:antialiased}
-body{padding-bottom:calc(156px + env(safe-area-inset-bottom))}
+/* v9：整页锁一屏，外框不上下滑（桌面 / 手机一样）；只有列表区 / 月历 / 弹层内部在超屏时才滚 */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;padding-bottom:0}
 button{font-family:inherit;cursor:pointer}
-#app{max-width:560px;margin:0 auto;min-height:100vh}
+#app{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column;overflow:hidden}
 
-main{padding-top:env(safe-area-inset-top,0px)}
-/* ---- 底部日期条 ---- */
-#dateBar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg);
+main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding-top:env(safe-area-inset-top,0px)}
+/* ---- 底部日期条（改成 flex 流里的底栏，不再 fixed 盖在列表上） ---- */
+#dateBar{flex:0 0 auto;z-index:30;background:var(--bg);
   border-top:1px solid var(--line);padding:6px 10px calc(8px + env(safe-area-inset-bottom))}
 .db-tools{display:flex;align-items:center;justify-content:center;gap:8px;padding:2px 0 4px}
 .db-nav{display:flex;align-items:center;justify-content:center;gap:10px;max-width:560px;margin:0 auto}
@@ -55,10 +57,11 @@ main{padding-top:env(safe-area-inset-top,0px)}
 .inputrow button{width:44px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:22px;line-height:1;padding:0}
 
 /* ---- 日清单：编号行 + 拖动 ---- */
-#dayView{padding-top:min(204px, 24vh)}
-.list-head{padding:0 14px 10px;text-align:center}
+/* v9：dayView 撑满 main；head 不占固定 204px；列表吃掉剩余高度，超屏只在列表内滚 */
+#dayView{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.list-head{flex:0 0 auto;padding:clamp(14px, 11vh, 96px) 14px 10px;text-align:center}
 .list-title{font-size:44px;font-weight:800;letter-spacing:2px;line-height:1.15;color:var(--text)}
-.slots{padding:8px 14px 0}
+.slots{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:8px 14px 0}
 .slot{display:flex;align-items:center;gap:8px;padding:11px 2px;border-bottom:1px solid var(--line);
   transition:opacity .4s ease, transform .4s ease;overflow:hidden}
 .slot .num{width:calc(var(--fs) * 1.3);flex:0 0 auto;text-align:left;font-size:calc(var(--fs) * .875);color:var(--sub);font-variant-numeric:tabular-nums}
@@ -89,10 +92,12 @@ main{padding-top:env(safe-area-inset-top,0px)}
 .task .del{border:none;background:transparent;color:var(--sub);font-size:20px;width:26px;height:30px;flex:0 0 auto;line-height:1;padding:0}
 .task .time{font-size:12px;color:var(--sub);flex:0 0 auto}
 
-.done-wrap{margin:12px 14px 0}
+.done-wrap{flex:0 0 auto;margin:12px 14px 0}
 .done-head{display:flex;justify-content:space-between;align-items:center;padding:9px 2px;font-size:13px;color:var(--sub);border-top:1px dashed var(--line)}
-.done-list{padding-bottom:4px}
+.done-list{padding-bottom:4px;max-height:26vh;overflow-y:auto;overscroll-behavior:contain}
 
+/* v9：外框锁死后，月历视图自己内部滚（内容超屏才滚） */
+#monthView{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .month-list{padding:12px 14px 0}
 .sect-title{font-size:13px;color:var(--sub);padding:4px 2px 2px}
 .mitem{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}

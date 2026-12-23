@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 每日待办 v15 · 最后更新 2026-12-22 20:45（仅手机端：月待办整块上移两行 -80px，.list-head 补 90px 保持「待办事项」及列表位置不动；其余同 v14；桌面不变） -->
+<!-- 每日待办 v16 · 最后更新 2026-12-23 11:40（「×月待办」标题 .dm-label 与「已完成×项」.done-head 字号改为 calc(var(--fs) - 8px)，与月待办正文一样恒比主体小 2 档、随字号设置联动；其余同 v15） -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -70,9 +70,9 @@ main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidd
 @media (max-width: 600px){
   .daymonth{padding-top:calc(clamp(120px, 27vh, 205px) - 80px)}
 }
-.dm-head{display:flex;align-items:center;justify-content:center;gap:10px;height:24px}
+.dm-head{display:flex;align-items:center;justify-content:center;gap:10px;min-height:24px}
 .dm-nav{border:none;background:transparent;color:var(--sub);font-size:20px;line-height:1;width:28px;height:24px;padding:0;display:flex;align-items:center;justify-content:center}
-.dm-label{font-size:13px;font-weight:600;color:var(--sub);min-width:70px;text-align:center;border:none;background:transparent;padding:0}
+.dm-label{font-size:var(--dmfs);font-weight:600;color:var(--sub);min-width:70px;text-align:center;border:none;background:transparent;padding:0}
 .dm-list{margin-top:2px;max-height:22vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .dm-empty{font-size:var(--dmfs);color:var(--sub);text-align:center;padding:4px 0}
 .dmitem{display:flex;align-items:center;gap:8px;padding:4px 2px;border-bottom:1px solid var(--line)}
@@ -115,7 +115,7 @@ main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidd
 .task .time{font-size:12px;color:var(--sub);flex:0 0 auto}
 
 .done-wrap{flex:0 0 auto;margin:12px 14px 0}
-.done-head{display:flex;justify-content:space-between;align-items:center;padding:9px 2px;font-size:13px;color:var(--sub);border-top:1px dashed var(--line)}
+.done-head{display:flex;justify-content:space-between;align-items:center;padding:9px 2px;font-size:calc(var(--fs) - 8px);color:var(--sub);border-top:1px dashed var(--line)}
 .done-list{padding-bottom:4px;max-height:26vh;overflow-y:auto;overscroll-behavior:contain}
 
 /* v9：外框锁死后，月历视图自己内部滚（内容超屏才滚） */
